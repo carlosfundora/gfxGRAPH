@@ -9,6 +9,15 @@ members = [
     "rust/rs_gfxgraph_toolbox",
 ]
 
+# The default workspace is intentionally Python-free. The PyO3 adapters
+# (`rs_gfxgraph`, `rs_gfxgraph_stats`) remain workspace members and are built
+# explicitly when Python integration is requested.
+default-members = [
+    "rust/rs_gfxgraph_core",
+    "rust/rs_gfxgraph_native",
+    "rust/rs_gfxgraph_toolbox",
+]
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
 unused_lifetimes = "warn"
@@ -22,3 +31,10 @@ checked_conversions = "warn"
 dbg_macro = "warn"
 todo = "warn"
 undocumented_unsafe_blocks = "allow"
+
+[patch.crates-io]
+serde = { path = "/home/local/ai/projects/rust/crates/Q-MATH/codecs/q_ravt2_zeta_codec/crates/q_ravt2_facades/crates/serde" }
+serde_core = { path = "/home/local/ai/projects/rust/crates/Q-MATH/codecs/q_ravt2_zeta_codec/crates/q_ravt2_facades/crates/serde/serde_core" }
+serde_derive = { path = "/home/local/ai/projects/rust/crates/Q-MATH/codecs/q_ravt2_zeta_codec/crates/q_ravt2_facades/crates/serde/serde_derive" }
+serde_json = { path = "/home/local/ai/projects/rust/crates/Q-MATH/codecs/q_ravt2_zeta_codec/crates/q_ravt2_facades/crates/serde/serde_json" }
+bytemuck = { path = "/home/local/ai/projects/rust/crates/Q-MATH/codecs/q_ravt2_zeta_codec/crates/q_ravt2_facades/crates/bytemuck" }

@@ -10,8 +10,8 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "gfxgraph-native"
-version = "0.3.3"
-description = "Native bridge companion for gfxgraph (v0.3.3)"
+version = "0.3.4"
+description = "Native bridge companion for gfxgraph (v0.3.4)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
@@ -25,6 +25,4 @@ wheel.packages = ["gfxgraph_native"]
 [tool.scikit-build.cmake.define]
 BUILD_TESTS = "OFF"
 BUILD_BENCHMARKS = "OFF"
-CMAKE_HIP_ARCHITECTURES = "gfx1030"
-CMAKE_PREFIX_PATH = "/opt/rocm"
 GFXGRAPH_NATIVE_INSTALL_SUBDIR = "gfxgraph_native/_native"
