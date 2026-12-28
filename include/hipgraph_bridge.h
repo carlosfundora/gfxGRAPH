@@ -43,7 +43,7 @@ typedef struct {
     int minor;
     int patch;
     const char* gfx_target;
-    const char* rocm_version;
+    const char* rocm_version; /* Legacy ABI name: HIP runtime version string. */
 } hgb_version_t;
 
 HGB_EXPORT hgb_version_t hgb_get_version(void);

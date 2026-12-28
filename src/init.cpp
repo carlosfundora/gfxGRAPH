@@ -15,7 +15,7 @@ static std::atomic<int> g_debug{0};
 static std::mutex       g_init_mutex;
 static hipDeviceProp_t  g_dev_props;
 static int              g_device_id = -1;
-static int              g_rocm_runtime_version = 0;
+static int              g_hip_runtime_version = 0;
 
 extern "C" void hgb_log(const char* fmt, ...) {
     if (!g_debug.load(std::memory_order_relaxed)) return;
@@ -38,15 +38,15 @@ extern "C" HGB_EXPORT hgb_version_t hgb_get_version(void) {
     v.patch = HGB_VERSION_PATCH;
     v.gfx_target = "gfx1030";
 
-    /* Detect ROCm version at runtime */
-    static char rocm_ver_str[32] = "unknown";
-    if (g_rocm_runtime_version > 0) {
-        int major = g_rocm_runtime_version / 10000000;
-        int minor = (g_rocm_runtime_version / 100000) % 100;
-        int patch = g_rocm_runtime_version % 100000;
-        snprintf(rocm_ver_str, sizeof(rocm_ver_str), "%d.%d.%d", major, minor, patch);
+    /* Legacy ABI field name: this value comes from hipRuntimeGetVersion(). */
+    static char hip_runtime_ver_str[32] = "unknown";
+    if (g_hip_runtime_version > 0) {
+        int major = g_hip_runtime_version / 10000000;
+        int minor = (g_hip_runtime_version / 100000) % 100;
+        int patch = g_hip_runtime_version % 100000;
+        snprintf(hip_runtime_ver_str, sizeof(hip_runtime_ver_str), "%d.%d.%d", major, minor, patch);
     }
-    v.rocm_version = rocm_ver_str;
+    v.rocm_version = hip_runtime_ver_str;
     return v;
 }
 
@@ -87,14 +87,21 @@ static hipError_t hgb_init_impl(void) {
     err = hipGetDeviceProperties(&g_dev_props, g_device_id);
     if (err != hipSuccess) return err;
 
-    /* Runtime ROCm version detection */
-    hipRuntimeGetVersion(&g_rocm_runtime_version);
-    hgb_log("ROCm runtime version: %d", g_rocm_runtime_version);
+    /* HIP runtime version; the public rocm_version field keeps its legacy ABI name. */
+    int hip_runtime_version = 0;
+    hipError_t version_err = hipRuntimeGetVersion(&hip_runtime_version);
+    if (version_err == hipSuccess) {
+        g_hip_runtime_version = hip_runtime_version;
+        hgb_log("HIP runtime version: %d", g_hip_runtime_version);
+    } else {
+        g_hip_runtime_version = 0;
+        hgb_log("WARNING: hipRuntimeGetVersion failed: %s", hipGetErrorString(version_err));
+    }
 
     err = hgb_validate_gfx1030();
     if (err != hipSuccess) {
-        hgb_log("WARNING: not gfx1030 — bridge may not work correctly");
-        /* Continue anyway — some bridges work on other RDNA */
+        hgb_log("ERROR: gfx1030 target validation failed; refusing unsafe native execution");
+        return err;
     }
 
     hgb_log("GPU: %s (%s) on device %d",

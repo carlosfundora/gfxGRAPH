@@ -1,4 +1,51 @@
 cmake_minimum_required(VERSION 3.21)
+
+# ROCm discovery must work for both the legacy /opt/rocm layout and the
+# Core SDK / TheRock layout. An explicit root always wins.
+set(GFXGRAPH_ROCM_ROOT "" CACHE PATH
+    "ROCm SDK prefix (legacy /opt/rocm, Core SDK /opt/rocm/core, or TheRock core/clr/dist)")
+if(NOT GFXGRAPH_ROCM_ROOT)
+    foreach(_gfxgraph_rocm_env IN ITEMS GFXGRAPH_ROCM_ROOT ROCM_PATH HIP_PATH)
+        if(DEFINED ENV{${_gfxgraph_rocm_env}}
+           AND EXISTS "$ENV{${_gfxgraph_rocm_env}}/lib/cmake/hip")
+            set(GFXGRAPH_ROCM_ROOT "$ENV{${_gfxgraph_rocm_env}}")
+            break()
+        endif()
+    endforeach()
+endif()
+if(NOT GFXGRAPH_ROCM_ROOT)
+    if(EXISTS "/opt/rocm/core/lib/cmake/hip")
+        set(GFXGRAPH_ROCM_ROOT "/opt/rocm/core")
+    elseif(EXISTS "/opt/rocm/lib/cmake/hip")
+        set(GFXGRAPH_ROCM_ROOT "/opt/rocm")
+    endif()
+endif()
+
+set(GFXGRAPH_HIP_DEVICE_LIB_PATH "" CACHE PATH
+    "Override path to ROCm HIP device bitcode")
+set(_GFXGRAPH_HIP_DEVICE_LIB_PATH "${GFXGRAPH_HIP_DEVICE_LIB_PATH}")
+if(GFXGRAPH_ROCM_ROOT)
+    list(PREPEND CMAKE_PREFIX_PATH "${GFXGRAPH_ROCM_ROOT}")
+    if(NOT CMAKE_HIP_COMPILER_ROCM_ROOT)
+        set(CMAKE_HIP_COMPILER_ROCM_ROOT "${GFXGRAPH_ROCM_ROOT}" CACHE PATH
+            "ROCm prefix used by CMake's HIP compiler discovery")
+    endif()
+    if(NOT _GFXGRAPH_HIP_DEVICE_LIB_PATH)
+        if(EXISTS "${GFXGRAPH_ROCM_ROOT}/amdgcn/bitcode")
+            set(_GFXGRAPH_HIP_DEVICE_LIB_PATH "${GFXGRAPH_ROCM_ROOT}/amdgcn/bitcode")
+        elseif(EXISTS "${GFXGRAPH_ROCM_ROOT}/lib/llvm/amdgcn/bitcode")
+            set(_GFXGRAPH_HIP_DEVICE_LIB_PATH "${GFXGRAPH_ROCM_ROOT}/lib/llvm/amdgcn/bitcode")
+        endif()
+    endif()
+    if(NOT _GFXGRAPH_HIP_DEVICE_LIB_PATH)
+        message(FATAL_ERROR
+            "GFXGRAPH_ROCM_ROOT='${GFXGRAPH_ROCM_ROOT}' has no recognized HIP device-library layout. "
+            "Set GFXGRAPH_HIP_DEVICE_LIB_PATH explicitly instead of allowing compiler fallback.")
+    endif()
+    string(APPEND CMAKE_HIP_FLAGS_INIT
+        " --hip-path=${GFXGRAPH_ROCM_ROOT} --hip-device-lib-path=${_GFXGRAPH_HIP_DEVICE_LIB_PATH}")
+endif()
+
 project(gfxGRAPH
     VERSION 0.3.4
     DESCRIPTION "CUDA Graph → HIP Graph translation layer for gfx1030 RDNA2"
@@ -72,7 +119,6 @@ if(BUILD_CUDA_COMPAT)
         ${CMAKE_DL_LIBS}
     )
     target_include_directories(cudagraph_compat PRIVATE
-        /opt/rocm/include
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     )
     target_compile_definitions(cudagraph_compat PRIVATE

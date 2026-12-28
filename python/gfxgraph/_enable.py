@@ -114,7 +114,9 @@ def enable(*, debug: bool = False, validate: bool = False) -> None:
     # Boot-time environment: the bridge REQUIRES ROCm PyTorch — report the version found, or raise a
     # precise error if torch is missing / a CPU-CUDA wheel. Then read the GPU (adaptive behavior).
     # (Diagnostics/wavefront stay torch-free; only this activation path requires ROCm torch.)
+    from hipgraph_bridge.environment import require_gfx1030_hsa_override_ready
     from hipgraph_bridge.hardware import detect_device, require_rocm_torch
+    require_gfx1030_hsa_override_ready()
     require_rocm_torch(strict=True)
     _dev = detect_device()
 

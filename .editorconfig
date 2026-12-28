@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# BEGIN CARLOS_FORMAT_POLICY
+# Stable first-party formatting contract: code uses deterministic indentation; Markdown prose is never hard-wrapped.
+[*.rs]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+
+[*.md]
+max_line_length = off
+trim_trailing_whitespace = false
+# END CARLOS_FORMAT_POLICY

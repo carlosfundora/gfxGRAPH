@@ -1,0 +1,3 @@
+# Stable repository-wide rustfmt policy.
+max_width = 100
+newline_style = "Unix"
